@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BacteriBuilder: Laboratorio Virtual (v2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .card-hover {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Estilo para el scrollbar en el modal */
+        #details-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        #details-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        #details-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        #details-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-900">Bacteri<span class="text-blue-600">Builder</span></h1>
+            <p class="text-slate-600 mt-2">Tu Laboratorio Virtual de Microbiología</p>
+        </header>
+
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen" class="text-center fade-in">
+            <h2 class="text-2xl font-semibold mb-6">Elige una categoría para empezar a estudiar:</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+                <button onclick="startBuild('gram-positiva')" class="card-hover bg-white p-6 rounded-xl shadow-md flex flex-col items-center justify-center text-center border-4 border-transparent hover:border-violet-500">
+                    <div class="text-5xl mb-4">🟣</div>
+                    <h3 class="text-xl font-bold text-violet-700">Gram Positivas</h3>
+                    <p class="text-slate-500 mt-1">Se tiñen de violeta.</p>
+                </button>
+                <button onclick="startBuild('gram-negativa')" class="card-hover bg-white p-6 rounded-xl shadow-md flex flex-col items-center justify-center text-center border-4 border-transparent hover:border-pink-500">
+                     <div class="text-5xl mb-4">🔵</div>
+                    <h3 class="text-xl font-bold text-pink-700">Gram Negativas</h3>
+                    <p class="text-slate-500 mt-1">Se tiñen de rosa.</p>
+                </button>
+                <button onclick="startBuild('aar')" class="card-hover bg-white p-6 rounded-xl shadow-md flex flex-col items-center justify-center text-center border-4 border-transparent hover:border-red-500">
+                     <div class="text-5xl mb-4">🔴</div>
+                    <h3 class="text-xl font-bold text-red-700">Ácido-Alcohol Resistentes</h3>
+                    <p class="text-slate-500 mt-1">BAAR / Micobacterias.</p>
+                </button>
+                 <button onclick="startBuild('otros')" class="card-hover bg-white p-6 rounded-xl shadow-md flex flex-col items-center justify-center text-center border-4 border-transparent hover:border-teal-500">
+                     <div class="text-5xl mb-4">🟡</div>
+                    <h3 class="text-xl font-bold text-teal-700">Otras Clasificaciones</h3>
+                    <p class="text-slate-500 mt-1">Atípicos, espiroquetas, etc.</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Construcción -->
+        <div id="build-screen" class="hidden fade-in">
+            <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                <button onclick="resetApp()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2 px-4 rounded-lg">&larr; Volver al inicio</button>
+                <div id="progress-tracker" class="bg-blue-100 text-blue-800 text-sm font-semibold px-4 py-2 rounded-full"></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Panel de Filtros -->
+                <div id="filter-panel" class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-4">1. Filtra las Características</h2>
+                    <div id="filters-container" class="space-y-6"></div>
+                </div>
+                <!-- Panel de Resultados -->
+                <div id="results-panel" class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-4">2. Coincidencias Encontradas</h2>
+                    <p id="results-count" class="text-slate-500 mb-4">Selecciona las características para encontrar bacterias.</p>
+                    <div id="results-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Detalles (Modal) -->
+        <div id="details-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 fade-in">
+            <div id="details-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 md:p-8 relative">
+                <!-- El contenido se inyectará aquí -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE BACTERIAS (COMPLETA) ---
+        const bacteriaData = [
+            // Gram Positivas (22)
+            { id: 'staph_aureus', name: 'Staphylococcus aureus', classification: 'gram-positiva', shape: 'cocos', arrangement: 'racimos', pathology: 'Absceso cutáneo, endocarditis', treatment: 'Cefazolina (MSSA) / Vancomicina (MRSA)' },
+            { id: 'staph_epidermidis', name: 'Staphylococcus epidermidis', classification: 'gram-positiva', shape: 'cocos', arrangement: 'racimos', pathology: 'Bacteriemia por catéter, prótesis', treatment: 'Vancomicina' },
+            { id: 'staph_saprophyticus', name: 'Staphylococcus saprophyticus', classification: 'gram-positiva', shape: 'cocos', arrangement: 'racimos', pathology: 'Cistitis en mujer joven', treatment: 'Nitrofurantoína' },
+            { id: 'strep_pyogenes', name: 'Streptococcus pyogenes (Grupo A)', classification: 'gram-positiva', shape: 'cocos', arrangement: 'cadenas', pathology: 'Faringitis, celulitis, fascitis', treatment: 'Penicilina V/G' },
+            { id: 'strep_agalactiae', name: 'Streptococcus agalactiae (Grupo B)', classification: 'gram-positiva', shape: 'cocos', arrangement: 'cadenas', pathology: 'Sepsis/meningitis neonatal', treatment: 'Ampicilina ± Gentamicina' },
+            { id: 'strep_pneumoniae', name: 'Streptococcus pneumoniae', classification: 'gram-positiva', shape: 'cocos', arrangement: 'diplococo', pathology: 'NAC, otitis, meningitis', treatment: 'Ceftriaxona' },
+            { id: 'strep_viridans', name: 'Streptococcus viridans', classification: 'gram-positiva', shape: 'cocos', arrangement: 'cadenas', pathology: 'Endocarditis subaguda', treatment: 'Ceftriaxona ± Gentamicina' },
+            { id: 'enterococcus_faecalis', name: 'Enterococcus faecalis', classification: 'gram-positiva', shape: 'cocos', arrangement: 'cadenas', pathology: 'Endocarditis, ITU', treatment: 'Ampicilina + Gentamicina' },
+            { id: 'enterococcus_faecium', name: 'Enterococcus faecium (incl. VRE)', classification: 'gram-positiva', shape: 'cocos', arrangement: 'cadenas', pathology: 'Bacteriemia/endocarditis nosocomial', treatment: 'Linezolid o Daptomicina (si VRE)' },
+            { id: 'listeria_monocytogenes', name: 'Listeria monocytogenes', classification: 'gram-positiva', shape: 'bacilos', subType: 'intracelular', pathology: 'Meningitis en gestantes/neonatos/inmuno', treatment: 'Ampicilina ± Gentamicina' },
+            { id: 'corynebacterium_diphtheriae', name: 'Corynebacterium diphtheriae', classification: 'gram-positiva', shape: 'bacilos', pathology: 'Difteria', treatment: 'Eritromicina + antitoxina' },
+            { id: 'corynebacterium_jeikeium', name: 'Corynebacterium jeikeium', classification: 'gram-positiva', shape: 'bacilos', pathology: 'Bacteriemia en portadores de dispositivos', treatment: 'Vancomicina' },
+            { id: 'bacillus_anthracis', name: 'Bacillus anthracis', classification: 'gram-positiva', shape: 'bacilos', spores: true, pathology: 'Carbunco cutáneo/inhalatorio', treatment: 'Ciprofloxacino' },
+            { id: 'bacillus_cereus', name: 'Bacillus cereus', classification: 'gram-positiva', shape: 'bacilos', spores: true, pathology: 'Intoxicación alimentaria (arroz)', treatment: 'Vancomicina (en bacteriemia)' },
+            { id: 'clostridioides_difficile', name: 'Clostridioides difficile', classification: 'gram-positiva', shape: 'bacilos', spores: true, oxygen: 'anaerobio', pathology: 'Colitis pseudomembranosa', treatment: 'Vancomicina VO / Fidaxomicina' },
+            { id: 'clostridium_perfringens', name: 'Clostridium perfringens', classification: 'gram-positiva', shape: 'bacilos', spores: true, oxygen: 'anaerobio', pathology: 'Gangrena gaseosa, mionecrosis', treatment: 'Penicilina G + Clindamicina' },
+            { id: 'clostridium_tetani', name: 'Clostridium tetani', classification: 'gram-positiva', shape: 'bacilos', spores: true, oxygen: 'anaerobio', pathology: 'Tétanos', treatment: 'Metronidazol + inmunoglobulina' },
+            { id: 'clostridium_botulinum', name: 'Clostridium botulinum', classification: 'gram-positiva', shape: 'bacilos', spores: true, oxygen: 'anaerobio', pathology: 'Botulismo', treatment: 'Soporte + antitoxina' },
+            { id: 'actinomyces_israelii', name: 'Actinomyces israelii', classification: 'gram-positiva', shape: 'bacilos', arrangement: 'ramificado', oxygen: 'anaerobio', pathology: 'Actinomicosis cervicofacial', treatment: 'Penicilina G (curso prolongado)' },
+            { id: 'nocardia_asteroides', name: 'Nocardia asteroides complex', classification: 'gram-positiva', shape: 'bacilos', arrangement: 'ramificado', is_aar: 'débil', pathology: 'Nocardiosis pulmonar/cerebral', treatment: 'TMP-SMX' },
+            { id: 'finegoldia_magna', name: 'Finegoldia magna', classification: 'gram-positiva', shape: 'cocos', oxygen: 'anaerobio', pathology: 'Infecciones mixtas de piel', treatment: 'Penicilina G o Clindamicina' },
+            { id: 'cutibacterium_acnes', name: 'Cutibacterium acnes', classification: 'gram-positiva', shape: 'bacilos', oxygen: 'anaerobio', pathology: 'Acné, infección de prótesis', treatment: 'Doxiciclina' },
+
+            // Gram Negativas (35)
+            { id: 'neisseria_meningitidis', name: 'Neisseria meningitidis', classification: 'gram-negativa', shape: 'cocos', arrangement: 'diplococo', pathology: 'Meningitis meningocócica', treatment: 'Ceftriaxona' },
+            { id: 'neisseria_gonorrhoeae', name: 'Neisseria gonorrhoeae', classification: 'gram-negativa', shape: 'cocos', arrangement: 'diplococo', pathology: 'Uretritis/cervicitis, diseminada', treatment: 'Ceftriaxona IM' },
+            { id: 'moraxella_catarrhalis', name: 'Moraxella catarrhalis', classification: 'gram-negativa', shape: 'cocos', arrangement: 'diplococo', pathology: 'Otitis/sinusitis/EPOC reagudizada', treatment: 'Amoxicilina/Ácido clavulánico' },
+            { id: 'haemophilus_influenzae', name: 'Haemophilus influenzae', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Otitis, sinusitis, meningitis pediátrica', treatment: 'Ceftriaxona' },
+            { id: 'bordetella_pertussis', name: 'Bordetella pertussis', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Tos ferina', treatment: 'Azitromicina' },
+            { id: 'legionella_pneumophila', name: 'Legionella pneumophila', classification: 'gram-negativa', shape: 'bacilos', subType: 'intracelular', pathology: 'Neumonía grave (legionelosis)', treatment: 'Levofloxacino o Azitromicina' },
+            { id: 'escherichia_coli', name: 'Escherichia coli', classification: 'gram-negativa', shape: 'bacilos', pathology: 'ITU, bacteriemia, sepsis', treatment: 'Ceftriaxona; si BLEE → Ertapenem/Meropenem' },
+            { id: 'klebsiella_pneumoniae', name: 'Klebsiella pneumoniae', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Neumonía nosocomial, ITU', treatment: 'Ceftriaxona; si BLEE → Meropenem' },
+            { id: 'enterobacter_cloacae', name: 'Enterobacter cloacae complex', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Bacteriemia/neumonía nosocomial', treatment: 'Cefepima o Carbapenémico' },
+            { id: 'serratia_marcescens', name: 'Serratia marcescens', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Infecciones nosocomiales, bacteriemia', treatment: 'Carbapenémico o Cefepima' },
+            { id: 'citrobacter_freundii', name: 'Citrobacter freundii', classification: 'gram-negativa', shape: 'bacilos', pathology: 'ITU, bacteriemia', treatment: 'Cefepima o Carbapenémico' },
+            { id: 'proteus_mirabilis', name: 'Proteus mirabilis', classification: 'gram-negativa', shape: 'bacilos', pathology: 'ITU complicada, litiasis', treatment: 'Ceftriaxona' },
+            { id: 'morganella_morganii', name: 'Morganella morganii', classification: 'gram-negativa', shape: 'bacilos', pathology: 'ITU, infecciones nosocomiales', treatment: 'Cefepima o Carbapenémico' },
+            { id: 'providencia_stuartii', name: 'Providencia stuartii', classification: 'gram-negativa', shape: 'bacilos', pathology: 'ITU asociada a catéter', treatment: 'Carbapenémico o Piperacilina/Tazobactam' },
+            { id: 'salmonella_typhi', name: 'Salmonella enterica ser. Typhi', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Fiebre tifoidea', treatment: 'Ceftriaxona; alternativa Azitromicina' },
+            { id: 'salmonella_no_typhi', name: 'Salmonella no tifoidea', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Bacteriemia/endovasculares', treatment: 'Ceftriaxona' },
+            { id: 'shigella_spp', name: 'Shigella spp.', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Disentería bacilar', treatment: 'Azitromicina' },
+            { id: 'yersinia_enterocolitica', name: 'Yersinia enterocolitica', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Enteritis, adenitis mesentérica', treatment: 'Ciprofloxacino' },
+            { id: 'yersinia_pestis', name: 'Yersinia pestis', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Peste bubónica/neumónica', treatment: 'Gentamicina o Doxiciclina' },
+            { id: 'vibrio_cholerae', name: 'Vibrio cholerae', classification: 'gram-negativa', shape: 'bacilos', arrangement: 'curvo', pathology: 'Cólera', treatment: 'Azitromicina + rehidratación' },
+            { id: 'vibrio_vulnificus', name: 'Vibrio vulnificus', classification: 'gram-negativa', shape: 'bacilos', arrangement: 'curvo', pathology: 'Celulitis fulminante', treatment: 'Doxiciclina + Ceftazidima' },
+            { id: 'aeromonas_hydrophila', name: 'Aeromonas hydrophila', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Diarrea, infecciones de herida', treatment: 'Ciprofloxacino' },
+            { id: 'pseudomonas_aeruginosa', name: 'Pseudomonas aeruginosa', classification: 'gram-negativa', shape: 'bacilos', pathology: 'HAP/VAP, bacteriemia, ITU complicada', treatment: 'Piperacilina/Tazobactam o Cefepima' },
+            { id: 'acinetobacter_baumannii', name: 'Acinetobacter baumannii', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Neumonía asociada a ventilador, sepsis UCI', treatment: 'Carbapenémico; XDR → Colistina' },
+            { id: 'stenotrophomonas_maltophilia', name: 'Stenotrophomonas maltophilia', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Neumonía nosocomial/inmuno', treatment: 'TMP-SMX' },
+            { id: 'burkholderia_cepacia', name: 'Burkholderia cepacia complex', classification: 'gram-negativa', shape: 'bacilos', pathology: 'FQ, neumonía', treatment: 'TMP-SMX' },
+            { id: 'burkholderia_pseudomallei', name: 'Burkholderia pseudomallei', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Melioidosis (neumonía/sepsis tropical)', treatment: 'Ceftazidima o Meropenem' },
+            { id: 'pasteurella_multocida', name: 'Pasteurella multocida', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Mordeduras de perro/gato', treatment: 'Amoxicilina/Ácido clavulánico' },
+            { id: 'capnocytophaga_canimorsus', name: 'Capnocytophaga canimorsus', classification: 'gram-negativa', shape: 'bacilos', pathology: 'Sepsis tras mordedura (asplenia)', treatment: 'Amoxi/Clav o Carbapenémico' },
+            { id: 'gardnerella_vaginalis', name: 'Gardnerella vaginalis', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Vaginosis bacteriana', treatment: 'Metronidazol' },
+            { id: 'bacteroides_fragilis', name: 'Bacteroides fragilis', classification: 'gram-negativa', shape: 'bacilos', oxygen: 'anaerobio', pathology: 'Abscesos intraabdominales', treatment: 'Metronidazol o Piper/Tazo' },
+            { id: 'prevotella_spp', name: 'Prevotella spp.', classification: 'gram-negativa', shape: 'bacilos', oxygen: 'anaerobio', pathology: 'Abscesos orales/odontogénicos', treatment: 'Amoxicilina/Clavulanato' },
+            { id: 'fusobacterium_necrophorum', name: 'Fusobacterium necrophorum', classification: 'gram-negativa', shape: 'bacilos', oxygen: 'anaerobio', pathology: 'Síndrome de Lemierre', treatment: 'Piper/Tazo o Ceftriaxona + Metronidazol' },
+            { id: 'kingella_kingae', name: 'Kingella kingae', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Artritis séptica/osteomielitis en niños', treatment: 'Ceftriaxona' },
+            { id: 'hacek_group', name: 'Grupo HACEK', classification: 'gram-negativa', shape: 'cocobacilos', pathology: 'Endocarditis subaguda', treatment: 'Ceftriaxona' },
+
+            // Ácido-Alcohol Resistentes (3)
+            { id: 'mycobacterium_tuberculosis', name: 'Mycobacterium tuberculosis', classification: 'aar', pathology: 'Tuberculosis pulmonar/extrapulmonar', treatment: 'RIPE (Rifampicina, Isoniazida, Pirazinamida, Etambutol)' },
+            { id: 'mycobacterium_avium', name: 'Mycobacterium avium complex (MAC)', classification: 'aar', pathology: 'Diseminada en VIH', treatment: 'Azitromicina/Claritromicina + Etambutol ± Rifampicina' },
+            { id: 'mycobacterium_leprae', name: 'Mycobacterium leprae', classification: 'aar', pathology: 'Lepra', treatment: 'Rifampicina + Dapsona + Clofazimina' },
+
+            // Otros (22)
+            { id: 'mycoplasma_pneumoniae', name: 'Mycoplasma pneumoniae', classification: 'otros', subType: 'sin-pared', pathology: 'Neumonía atípica', treatment: 'Azitromicina o Doxiciclina' },
+            { id: 'ureaplasma_urealyticum', name: 'Ureaplasma urealyticum', classification: 'otros', subType: 'sin-pared', pathology: 'Uretritis no gonocócica', treatment: 'Doxiciclina o Azitromicina' },
+            { id: 'chlamydia_trachomatis', name: 'Chlamydia trachomatis', classification: 'otros', subType: 'intracelular', pathology: 'Cervicitis/uretritis, tracoma', treatment: 'Doxiciclina / Azitromicina' },
+            { id: 'chlamydophila_pneumoniae', name: 'Chlamydophila pneumoniae', classification: 'otros', subType: 'intracelular', pathology: 'Neumonía atípica', treatment: 'Azitromicina o Doxiciclina' },
+            { id: 'chlamydia_psittaci', name: 'Chlamydia psittaci', classification: 'otros', subType: 'intracelular', pathology: 'Psitacosis (aves)', treatment: 'Doxiciclina' },
+            { id: 'coxiella_burnetii', name: 'Coxiella burnetii', classification: 'otros', subType: 'intracelular', pathology: 'Fiebre Q', treatment: 'Doxiciclina' },
+            { id: 'rickettsia_rickettsii', name: 'Rickettsia rickettsii', classification: 'otros', subType: 'intracelular', pathology: 'Fiebre manchada de las Montañas Rocosas', treatment: 'Doxiciclina' },
+            { id: 'orientia_tsutsugamushi', name: 'Orientia tsutsugamushi', classification: 'otros', subType: 'intracelular', pathology: 'Tifo del matorral', treatment: 'Doxiciclina' },
+            { id: 'treponema_pallidum', name: 'Treponema pallidum', classification: 'otros', subType: 'espiroqueta', pathology: 'Sífilis', treatment: 'Penicilina G benzatina' },
+            { id: 'borrelia_burgdorferi', name: 'Borrelia burgdorferi', classification: 'otros', subType: 'espiroqueta', pathology: 'Enfermedad de Lyme', treatment: 'Doxiciclina' },
+            { id: 'borrelia_recurrentis', name: 'Borrelia recurrentis', classification: 'otros', subType: 'espiroqueta', pathology: 'Fiebre recurrente', treatment: 'Doxiciclina' },
+            { id: 'leptospira_interrogans', name: 'Leptospira interrogans', classification: 'otros', subType: 'espiroqueta', pathology: 'Leptospirosis', treatment: 'Doxiciclina (leve) / Ceftriaxona (grave)' },
+            { id: 'bartonella_henselae', name: 'Bartonella henselae', classification: 'otros', subType: 'intracelular', pathology: 'Enfermedad por arañazo de gato', treatment: 'Azitromicina' },
+            { id: 'bartonella_quintana', name: 'Bartonella quintana', classification: 'otros', subType: 'intracelular', pathology: 'Fiebre de las trincheras, endocarditis', treatment: 'Doxiciclina + Gentamicina' },
+            { id: 'brucella_melitensis', name: 'Brucella melitensis', classification: 'otros', subType: 'intracelular', shape: 'cocobacilos', pathology: 'Brucelosis', treatment: 'Doxiciclina + Estreptomicina o Rifampicina' },
+            { id: 'francisella_tularensis', name: 'Francisella tularensis', classification: 'otros', shape: 'cocobacilos', pathology: 'Tularemia', treatment: 'Gentamicina; alternativa Doxiciclina' },
+            { id: 'tropheryma_whipplei', name: 'Tropheryma whipplei', classification: 'otros', shape: 'bacilos', pathology: 'Enfermedad de Whipple', treatment: 'Ceftriaxona → mantenimiento TMP-SMX' },
+            { id: 'helicobacter_pylori', name: 'Helicobacter pylori', classification: 'otros', shape: 'bacilos', arrangement: 'curvo', pathology: 'Úlcera péptica/dispepsia', treatment: 'Terapia triple (IBP + Claritro + Amoxi)' },
+            { id: 'campylobacter_jejuni', name: 'Campylobacter jejuni', classification: 'otros', shape: 'bacilos', arrangement: 'curvo', pathology: 'Gastroenteritis invasiva', treatment: 'Azitromicina' },
+            { id: 'ec_etec', name: 'E. coli enterotoxigénica (ETEC)', classification: 'otros', shape: 'bacilos', pathology: 'Diarrea del viajero', treatment: 'Azitromicina; rehidratación' },
+            { id: 'ec_ehec', name: 'E. coli enterohemorrágica (EHEC)', classification: 'otros', shape: 'bacilos', pathology: 'Colitis hemorrágica/SUH', treatment: 'Soporte (evitar antibióticos)' },
+            { id: 'haemophilus_ducreyi', name: 'Haemophilus ducreyi', classification: 'otros', shape: 'cocobacilos', pathology: 'Chancroide', treatment: 'Azitromicina o Ceftriaxona' }
+        ];
+        
+        const totalBacteriaCount = bacteriaData.length;
+
+        // --- LÓGICA DE LA APLICACIÓN ---
+        const state = {
+            classification: null,
+            filters: {},
+            reviewed: new Set()
+        };
+
+        const startScreen = document.getElementById('start-screen');
+        const buildScreen = document.getElementById('build-screen');
+        const filtersContainer = document.getElementById('filters-container');
+        const resultsContainer = document.getElementById('results-container');
+        const resultsCount = document.getElementById('results-count');
+        const detailsModal = document.getElementById('details-modal');
+        const detailsContent = document.getElementById('details-content');
+        const progressTracker = document.getElementById('progress-tracker');
+
+        function loadProgress() {
+            const saved = localStorage.getItem('bacteriBuilderProgress');
+            if (saved) {
+                state.reviewed = new Set(JSON.parse(saved));
+            }
+            updateProgressTracker();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('bacteriBuilderProgress', JSON.stringify(Array.from(state.reviewed)));
+        }
+
+        function updateProgressTracker() {
+            progressTracker.textContent = `Bacterias en estudio: ${totalBacteriaCount} | Revisadas: ${state.reviewed.size} de ${totalBacteriaCount}`;
+        }
+        
+        loadProgress();
+
+        function startBuild(classificationType) {
+            state.classification = classificationType;
+            state.filters = {};
+            startScreen.classList.add('hidden');
+            buildScreen.classList.remove('hidden');
+            renderFilters();
+            updateResults();
+        }
+
+        function resetApp() {
+            state.classification = null;
+            state.filters = {};
+            startScreen.classList.remove('hidden');
+            buildScreen.classList.add('hidden');
+            filtersContainer.innerHTML = '';
+            resultsContainer.innerHTML = '';
+        }
+
+        function setFilter(key, value) {
+            if (state.filters[key] === value) {
+                delete state.filters[key];
+            } else {
+                state.filters[key] = value;
+            }
+            renderFilters();
+            updateResults();
+        }
+
+        function renderFilters() {
+            filtersContainer.innerHTML = '';
+            
+            if (state.classification === 'gram-positiva' || state.classification === 'gram-negativa') {
+                const shapeFilter = createFilterGroup('shape', 'Forma', [
+                    { value: 'cocos', label: 'Cocos' },
+                    { value: 'bacilos', label: 'Bacilos' },
+                    { value: 'cocobacilos', label: 'Cocobacilos' }
+                ]);
+                filtersContainer.appendChild(shapeFilter);
+
+                if (state.filters.shape === 'cocos') {
+                     const arrangementFilter = createFilterGroup('arrangement', 'Agrupación', [
+                        { value: 'racimos', label: 'En Racimos' },
+                        { value: 'cadenas', label: 'En Cadenas' },
+                        { value: 'diplococo', label: 'Diplococos' }
+                    ]);
+                    filtersContainer.appendChild(arrangementFilter);
+                }
+                 if (state.filters.shape === 'bacilos') {
+                    const sporesFilter = createFilterGroup('spores', 'Produce Esporas', [
+                        { value: true, label: 'Sí' },
+                        { value: false, label: 'No' }
+                    ]);
+                    filtersContainer.appendChild(sporesFilter);
+                }
+            } else if (state.classification === 'otros') {
+                const subTypeFilter = createFilterGroup('subType', 'Sub-tipo', [
+                    { value: 'sin-pared', label: 'Sin Pared Celular' },
+                    { value: 'intracelular', label: 'Intracelular' },
+                    { value: 'espiroqueta', label: 'Espiroqueta' }
+                ]);
+                filtersContainer.appendChild(subTypeFilter);
+            } else {
+                 filtersContainer.innerHTML = `<p class="text-slate-500">Esta categoría se define principalmente por su tinción. Todos los resultados se muestran a la derecha.</p>`;
+            }
+        }
+
+        function createFilterGroup(key, title, options) {
+            const group = document.createElement('div');
+            group.className = 'fade-in';
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'text-lg font-semibold mb-3 text-slate-700';
+            titleEl.textContent = title;
+            group.appendChild(titleEl);
+
+            const optionsContainer = document.createElement('div');
+            optionsContainer.className = 'flex flex-wrap gap-3';
+            
+            options.forEach(option => {
+                const button = document.createElement('button');
+                const isSelected = state.filters[key] === option.value;
+                button.className = `px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    isSelected 
+                    ? 'bg-blue-600 text-white shadow' 
+                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                }`;
+                button.textContent = option.label;
+                button.onclick = () => setFilter(key, option.value);
+                optionsContainer.appendChild(button);
+            });
+
+            group.appendChild(optionsContainer);
+            return group;
+        }
+
+        function updateResults() {
+            let filtered = bacteriaData.filter(b => b.classification === state.classification);
+
+            for (const key in state.filters) {
+                filtered = filtered.filter(b => b[key] === state.filters[key]);
+            }
+
+            resultsContainer.innerHTML = '';
+            resultsCount.textContent = `${filtered.length} bacteria(s) coinciden con tu selección.`;
+
+            if (filtered.length > 0) {
+                filtered.sort((a, b) => a.name.localeCompare(b.name)); // Ordenar alfabéticamente
+                filtered.forEach(bacteria => {
+                    const card = document.createElement('div');
+                    const isReviewed = state.reviewed.has(bacteria.id);
+                    card.className = 'card-hover bg-slate-50 p-4 rounded-lg cursor-pointer border flex justify-between items-center';
+                    card.innerHTML = `<h4 class="font-bold text-blue-700">${bacteria.name}</h4> ${isReviewed ? '<span class="text-green-500 font-bold">✅</span>' : ''}`;
+                    card.onclick = () => showDetails(bacteria.id);
+                    resultsContainer.appendChild(card);
+                });
+            } else {
+                resultsContainer.innerHTML = `<p class="text-slate-500 col-span-full text-center mt-4">No se encontraron bacterias con estas características.</p>`;
+            }
+        }
+
+        function showDetails(bacteriaId) {
+            const bacteria = bacteriaData.find(b => b.id === bacteriaId);
+            if (!bacteria) return;
+
+            state.reviewed.add(bacteriaId);
+            saveProgress();
+            updateProgressTracker();
+            updateResults(); 
+
+            const themeColors = {
+                'gram-positiva': 'violet',
+                'gram-negativa': 'pink',
+                'aar': 'red',
+                'otros': 'teal'
+            };
+            const themeColor = themeColors[bacteria.classification] || 'slate';
+
+            detailsContent.innerHTML = `
+                <button onclick="closeDetails()" class="absolute top-4 right-4 text-slate-500 hover:text-slate-800 text-2xl z-10">&times;</button>
+                <h2 class="text-3xl font-bold text-${themeColor}-700 mb-2">${bacteria.name}</h2>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-xl font-semibold text-slate-800 mb-3 border-b-2 border-${themeColor}-200 pb-1">🔬 Patología Principal</h3>
+                        <p class="text-slate-600 pl-2">${bacteria.pathology || 'No especificada'}</p>
+                    </div>
+                     <div>
+                        <h3 class="text-xl font-semibold text-slate-800 mb-3 border-b-2 border-${themeColor}-200 pb-1">💊 Tratamiento de Elección</h3>
+                        <p class="text-slate-600 pl-2">${bacteria.treatment || 'No especificado'}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-slate-800 mb-3 border-b-2 border-${themeColor}-200 pb-1">📋 Detalles Adicionales</h3>
+                        <ul class="list-disc list-inside space-y-2 pl-2 text-slate-600">
+                           <li><strong>Clasificación:</strong> ${bacteria.classification.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</li>
+                           ${bacteria.shape ? `<li><strong>Morfología:</strong> ${bacteria.shape}</li>` : ''}
+                           ${bacteria.arrangement ? `<li><strong>Agrupación:</strong> ${bacteria.arrangement}</li>` : ''}
+                           ${bacteria.oxygen ? `<li><strong>Atmósfera:</strong> ${bacteria.oxygen}</li>` : ''}
+                           ${bacteria.spores ? `<li><strong>Forma esporas:</strong> Sí</li>` : ''}
+                           ${bacteria.is_aar ? `<li><strong>Tinción AAR:</strong> ${bacteria.is_aar}</li>` : ''}
+                           ${bacteria.subType ? `<li><strong>Sub-tipo:</strong> ${bacteria.subType.replace(/-/g, ' ')}</li>` : ''}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            detailsModal.classList.remove('hidden');
+        }
+
+        function closeDetails() {
+            detailsModal.classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
